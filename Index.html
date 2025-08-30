@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Coven Zero — Quest of the Glitch Sigil</title>
+<style>
+  :root{
+    --bg:#0a0a0d; --panel:#121218; --ink:#eaeaf8; --muted:#9aa0a6;
+    --glow:#ff2e9b; --pulse:#6d3bff; --danger:#ff003c; --ok:#6ee7b7;
+    --line:#242432;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:radial-gradient(1200px 600px at 10% 10%,#0d0d14 0%,#09090c 50%,#050507 100%);color:var(--ink);font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, "Courier New", monospace}
+  a{color:var(--glow);text-decoration:none}
+  .wrap{max-width:980px;margin:0 auto;padding:24px}
+  header{display:flex;flex-direction:column;align-items:center;text-align:center;margin:10px 0 22px}
+  h1{font-size:2.2rem;letter-spacing:1px;margin:8px 0 4px;text-shadow:0 0 8px var(--glow),0 0 18px var(--pulse)}
+  .glitch{position:relative;display:inline-block}
+  .glitch:before,.glitch:after{
+    content:attr(data-text);position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;clip:rect(0,900px,0,0)
+  }
+  .glitch:before{left:2px;text-shadow:-2px 0 var(--pulse);animation:glitchTop 2s infinite linear alternate-reverse}
+  .glitch:after{left:-2px;text-shadow:-2px 0 var(--danger);animation:glitchBottom 1.5s infinite linear alternate-reverse}
+  p.lead{color:var(--muted);max-width:72ch;margin:8px auto 0;line-height:1.55}
+
+  .grid{display:grid;gap:18px;grid-template-columns:1fr; margin-top:18px}
+  @media(min-width:860px){ .grid{grid-template-columns:1fr 1fr} }
+
+  .card{
+    background:linear-gradient(180deg, rgba(255,46,155,0.06), rgba(109,59,255,0.06));
+    border:1px solid var(--line);
+    border-radius:14px;padding:16px 16px 18px;
+    box-shadow:0 0 0 1px rgba(255,255,255,0.02) inset, 0 10px 30px rgba(0,0,0,0.35)
+  }
+  .card h2{font-size:1.05rem;margin:0 0 10px;letter-spacing:.5px;color:#f3e9ff}
+  .muted{color:var(--muted);font-size:.95rem}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+  /* Upload */
+  .drop{
+    border:1px dashed #3a3a4a;border-radius:12px;padding:16px;text-align:center;
+    transition:border-color .2s, background .2s; cursor:pointer; user-select:none
+  }
+  .drop:hover{border-color:var(--glow); background:rgba(255,46,155,.05)}
+  .drop input{display:none}
+  .preview{
+    margin-top:12px;border:1px solid #2b2b39;border-radius:10px; overflow:hidden;
+    background:#0e0e14; display:grid; place-items:center; min-height:200px
+  }
+  .preview img{max-width:100%;max-height:360px;display:block}
+
+  /* Canvas draw */
+  .tools{display:flex;gap:10px;align-items:center;margin:6px 0 10px}
+  .padWrap{position:relative;border:1px solid #2b2b39;border-radius:10px;overflow:hidden;background:#0a0a10}
+  #pad{width:100%;height:340px;touch-action:none;display:block}
+
+  /* Incantation */
+  textarea{
+    width:100%;min-height:110px;background:#0c0c12;color:var(--ink);
+    border:1px solid #2b2b39;border-radius:10px;padding:12px;font-family:inherit;font-size:.95rem;
+  }
+  .chant-ok{color:var(--ok)}
+  .chant-bad{color:var(--danger)}
+
+  /* Offer button */
+  .btn{
+    appearance:none;border:1px solid #3a3a4a;background:#121222;color:var(--ink);
+    padding:12px 14px;border-radius:12px;font-weight:600;letter-spacing:.5px;cursor:pointer;
+    transition:transform .06s ease, box-shadow .2s ease, border-color .2s ease
+  }
+  .btn.glow{border-color:var(--glow);box-shadow:0 0 12px rgba(255,46,155,.35)}
+  .btn:active{transform:translateY(1px)}
+  .btn[disabled]{opacity:.45;cursor:not-allowed;filter:grayscale(.4)}
+  .hint{font-size:.85rem;color:var(--muted)}
+
+  /* Flare */
+  .flare{
+    position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(800px 800px at center, rgba(255,46,155,.18), rgba(109,59,255,.14) 35%, rgba(0,0,0,.0) 70%);
+    transition:opacity .25s ease
+  }
+  .flare.active{animation:boom 1200ms ease forwards}
+  @keyframes boom{
+    0%{opacity:0}
+    10%{opacity:1}
+    60%{opacity:.85}
+    100%{opacity:0}
+  }
+
+  /* Glitch keyframes */
+  @keyframes glitchTop{
+    0%{clip:rect(0,9999px,0,0)}
+    5%{clip:rect(0,9999px,46px,0)}
+    10%{clip:rect(0,9999px,0,0)}
+    15%{clip:rect(12px,9999px,72px,0)}
+    25%,100%{clip:rect(0,9999px,0,0)}
+  }
+  @keyframes glitchBottom{
+    0%{clip:rect(0,9999px,0,0)}
+    5%{clip:rect(58px,9999px,120px,0)}
+    10%{clip:rect(0,9999px,0,0)}
+    15%{clip:rect(24px,9999px,92px,0)}
+    25%,100%{clip:rect(0,9999px,0,0)}
+  }
+
+  footer{margin:20px auto 4px;text-align:center}
+  .inline{display:inline-flex;gap:.6rem;align-items:center}
+</style>
+</head>
+<body>
+<div class="flare" id="flare"></div>
+<div class="wrap">
+  <header>
+    <h1 class="glitch" data-text="QUEST: THE GLITCH SIGIL">QUEST: THE GLITCH SIGIL</h1>
+    <p class="lead">Etch your symbol. Offer it. Seal it in code. When the flare rises, the passage opens.</p>
+  </header>
+
+  <section class="grid">
+    <!-- UPLOAD -->
+    <div class="card">
+      <h2>Ⅰ — Carve or Carry the Sigil</h2>
+      <p class="muted">Upload a sigil image <em>(PNG/JPG/SVG)</em> <strong>or</strong> draw one below. Your offering can include ⚡ a fracture line, ☽ a witch seal, and ⧉ a chain pulse.</p>
+      <label class="drop" id="drop">
+        <input id="file" type="file" accept="image/png,image/jpeg,image/svg+xml" />
+        <div><strong>Drop your sigil here</strong> or click to choose a file.</div>
+        <div class="hint" style="margin-top:6px">Max recommended ~10MB.</div>
+      </label>
+      <div class="preview" id="preview"><span class="hint">No image yet.</span></div>
+    </div>
+
+    <!-- DRAW -->
+    <div class="card">
+      <h2>Ⅱ — Hand-Draw a Sigil (Optional)</h2>
+      <div class="tools">
+        <button class="btn" id="clearPad" type="button">Clear Pad</button>
+        <label class="hint inline">Stroke:
+          <input id="size" type="range" min="1" max="28" value="5" style="vertical-align:middle">
+        </label>
+      </div>
+      <div class="padWrap">
+        <canvas id="pad"></canvas>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="exportPad" type="button">Use Drawing as Offering</button>
+        <span class="hint">This replaces any uploaded preview.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- INCANTATION -->
+  <section class="card" style="margin-top:18px">
+    <h2>Ⅲ — Seal with Incantation</h2>
+    <p class="muted">Type the incantation exactly as written. When true, the Offer button will unlock.</p>
+    <div class="row" style="margin:8px 0 10px">
+      <button class="btn" type="button" id="copy">Copy Incantation</button>
+      <span class="hint">Must match exactly.</span>
+    </div>
+    <textarea id="chant" placeholder="Type the incantation here..."></textarea>
+    <div id="chantState" class="hint" style="margin-top:8px">Awaiting your words…</div>
+  </section>
+
+  <!-- OFFER -->
+  <section class="card" style="margin-top:18px">
+    <h2>Ⅳ — Offer to the Altar</h2>
+    <p class="muted">When you press <em>Offer</em>: the altar flares, and a local <strong>receipt</strong> PNG is saved with your sigil + timestamp.</p>
+    <div class="row" style="margin-top:10px">
+      <button class="btn glow" id="offer" type="button" disabled>Offer</button>
+      <a class="hint" href="#" id="reset">reset</a>
+    </div>
+  </section>
+
+  <footer>
+    <div class="hint">The glitch is the plan. The fracture is the doorway. The Witch is the Seal.</div>
+    <div style="margin-top:10px"><a href="./">Return to the entry page</a></div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const INCANT = "The glitch is my weapon, the fracture my map, the Witch my council.";
+
+  // Elements
+  const fileInput = document.getElementById('file');
+  const drop = document.getElementById('drop');
+  const preview = document.getElementById('preview');
+  const chant = document.getElementById('chant');
+  const chantState = document.getElementById('chantState');
+  const offerBtn = document.getElementById('offer');
+  const copyBtn = document.getElementById('copy');
+  const resetLink = document.getElementById('reset');
+  const flare = document.getElementById('flare');
+
+  // Canvas draw
+  const pad = document.getElementById('pad');
+  const size = document.getElementById('size');
+  const clearPad = document.getElementById('clearPad');
+  const exportPad = document.getElementById('exportPad');
+  const ctx = pad.getContext('2d', { willReadFrequently: true });
+  let drawing = false, last = null;
+
+  function resizePad(){
+    const r = pad.getBoundingClientRect();
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    pad.width = Math.floor(r.width * dpr);
+    pad.height = Math.floor(340 * dpr);
+    pad.style.height = "340px";
+    ctx.scale(dpr, dpr);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#eaeaf8";
+    ctx.lineWidth = Number(size.value);
+    // draw faint grid fracture
+    ctx.globalAlpha = 0.08; ctx.strokeStyle = "#ff2e9b";
+    ctx.beginPath();
+    const step = 28;
+    for(let x=0;x<r.width;x+=step){ ctx.moveTo(x,0); ctx.lineTo(x,340); }
+    for(let y=0;y<340;y+=step){ ctx.moveTo(0,y); ctx.lineTo(r.width,y); }
+    ctx.stroke(); ctx.globalAlpha = 1; ctx.strokeStyle = "#eaeaf8";
+  }
+  const updateLine = ()=> ctx.lineWidth = Number(size.value);
+  window.addEventListener('resize', resizePad, { passive:true });
+  size.addEventListener('input', updateLine);
+
+  function getPos(e){
+    if(e.touches && e.touches[0]) return { x: e.touches[0].clientX - pad.getBoundingClientRect().left, y:e.touches[0].clientY - pad.getBoundingClientRect().top };
+    return { x: e.clientX - pad.getBoundingClientRect().left, y: e.clientY - pad.getBoundingClientRect().top };
+  }
+  function startDraw(e){ drawing = true; last = getPos(e); }
+  function moveDraw(e){
+    if(!drawing) return;
+    const p = getPos(e);
+    ctx.beginPath();
+    ctx.moveTo(last.x, last.y);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    last = p;
+    e.preventDefault();
+  }
+  function endDraw(){ drawing = false; }
+
+  pad.addEventListener('pointerdown', startDraw);
+  pad.addEventListener('pointermove', moveDraw);
+  pad.addEventListener('pointerup', endDraw);
+  pad.addEventListener('touchstart', (e)=>{ startDraw(e); }, {passive:false});
+  pad.addEventListener('touchmove', moveDraw, {passive:false});
+  pad.addEventListener('touchend', endDraw);
+  clearPad.addEventListener('click', resizePad);
+  exportPad.addEventListener('click', ()=>{
+    // Export canvas to data URL and show in preview
+    const url = pad.toDataURL('image/png');
+    setPreview(url, 'drawing.png');
+  });
+
+  // Initialize pad
+  requestAnimationFrame(resizePad);
+
+  // Upload/Drop handlers
+  function setPreview(src, name){
+    preview.innerHTML = '';
+    const img = new Image();
+    img.alt = name || 'sigil';
+    img.onload = ()=> preview.appendChild(img);
+    img.src = src;
+    preview.dataset.filename = name || 'sigil';
+    preview.dataset.dataurl = src;
+  }
+
+  fileInput.addEventListener('change', (e)=>{
+    const f = e.target.files && e.target.files[0];
+    if(!f) return;
+    const reader = new FileReader();
+    reader.onload = (ev)=> setPreview(ev.target.result, f.name);
+    reader.readAsDataURL(f);
+  });
+
+  ['dragenter','dragover'].forEach(ev=>{
+    drop.addEventListener(ev, (e)=>{ e.preventDefault(); drop.style.borderColor='var(--glow)'; drop.style.background='rgba(255,46,155,.05)'; });
+  });
+  ['dragleave','drop'].forEach(ev=>{
+    drop.addEventListener(ev, (e)=>{ e.preventDefault(); drop.style.borderColor=''; drop.style.background=''; });
+  });
+  drop.addEventListener('drop', (e)=>{
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if(!f) return;
+    const reader = new FileReader();
+    reader.onload = (ev)=> setPreview(ev.target.result, f.name);
+    reader.readAsDataURL(f);
+  });
+  drop.addEventListener('click', ()=> fileInput.click());
+
+  // Incantation logic
+  function checkChant(){
+    const ok = chant.value.trim() === INCANT;
+    chantState.textContent = ok ? "The seal recognizes your words." : "Words incomplete. The seal waits…";
+    chantState.className = ok ? "hint chant-ok" : "hint chant-bad";
+    offerBtn.disabled = !ok || !preview.dataset.dataurl;
+  }
+  chant.addEventListener('input', checkChant);
+  copyBtn.addEventListener('click', async ()=>{
+    try { await navigator.clipboard.writeText(INCANT); copyBtn.textContent="Copied"; setTimeout(()=>copyBtn.textContent="Copy Incantation",900); }
+    catch { /* ignore */ }
+  });
+
+  // Offer logic
+  function flareBoom(){
+    flare.classList.remove('active');
+    void flare.offsetWidth; // reflow
+    flare.classList.add('active');
+  }
+
+  function downloadReceipt(){
+    // Build a small canvas receipt with the sigil, words, timestamp
+    const imgUrl = preview.dataset.dataurl;
+    const w = 900, h = 700;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d');
+
+    // bg
+    const grad = g.createLinearGradient(0,0,w,h);
+    grad.addColorStop(0,'#090912'); grad.addColorStop(1,'#0c0c16');
+    g.fillStyle = grad; g.fillRect(0,0,w,h);
+
+    // title
+    g.fillStyle = '#eaeaf8';
+    g.font = '600 24px "Courier New", monospace';
+    g.fillText('COVEN ZERO — GLITCH SIGIL OFFERING', 28, 44);
+
+    // incantation
+    g.font = '16px "Courier New", monospace';
+    g.fillStyle = '#a0a4bb';
+    const inc = `"${INCANT}"`;
+    g.fillText(inc, 28, 72);
+
+    // timestamp
+    g.fillStyle = '#6ee7b7';
+    g.fillText(new Date().toISOString(), 28, 100);
+
+    // sigil
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = ()=>{
+      const maxW = w-56, maxH = h-180;
+      let iw = img.width, ih = img.height;
+      const scale = Math.min(maxW/iw, maxH/ih);
+      iw = Math.floor(iw*scale); ih = Math.floor(ih*scale);
+      const x = Math.floor((w - iw)/2), y = 130;
+      g.drawImage(img, x, y, iw, ih);
+
+      // frame glow
+      g.strokeStyle = 'rgba(255,46,155,.45)';
+      g.lineWidth = 2;
+      g.strokeRect(x-6, y-6, iw+12, ih+12);
+
+      const out = c.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = out;
+      a.download = 'coven-zero_glitch-sigil-offering.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    };
+    img.src = imgUrl;
+  }
+
+  offerBtn.addEventListener('click', ()=>{
+    flareBoom();
+    downloadReceipt();
+    offerBtn.disabled = true;
+  });
+
+  resetLink.addEventListener('click', (e)=>{
+    e.preventDefault();
+    preview.innerHTML = '<span class="hint">No image yet.</span>';
+    delete preview.dataset.filename;
+    delete preview.dataset.dataurl;
+    chant.value = '';
+    chantState.textContent = 'Awaiting your words…';
+    chantState.className = 'hint';
+    offerBtn.disabled = true;
+    resizePad();
+    window.scrollTo({top:0,behavior:"smooth"});
+  });
+
+  // Enable Offer only when both chant correct & preview available
+  const observer = new MutationObserver(checkChant);
+  observer.observe(preview, { childList:true, subtree:true, attributes:true });
+
+})();
+</script>
+</body>
+</html>
